@@ -490,6 +490,38 @@ h2{font-size:clamp(20px,2.2vw,24px)}
 .at th{color:var(--mut)!important}
 .ft{background:#fff!important;border-top:1px solid var(--line);color:var(--mut)}
 .ft a{color:var(--ink)}
+.gsel{background:#fff;border-bottom:1px solid var(--line);padding:14px 0 12px}
+.gsel h2{font-size:15px!important;font-weight:700;margin-bottom:10px}
+.gsr{display:flex;gap:12px;overflow-x:auto;scrollbar-width:none;padding-bottom:2px}.gsr::-webkit-scrollbar{display:none}
+.gsr a{flex:none;width:76px;text-decoration:none;color:var(--mut);text-align:center;font-size:12px;line-height:1.25}
+.gsr span{display:block;position:relative;width:64px;height:64px;margin:0 auto 6px;border-radius:12px;overflow:hidden;border:2px solid transparent}
+.gsr img{width:100%;height:100%;object-fit:cover;display:block}
+.gsr b{font-weight:600;display:block}
+.gsr a[aria-current] span{border-color:var(--gab1)}
+.gsr a[aria-current] span::after{content:"";position:absolute;top:0;right:0;width:18px;height:18px;border-bottom-left-radius:8px;background:var(--gab1) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M6 12l4 4 8-8' fill='none' stroke='white' stroke-width='3'/%3E%3C/svg%3E") center/12px no-repeat}
+.gsr a[aria-current] b{color:var(--ink)}
+.gsr a:hover b{color:var(--ink)}
+.ghero{position:relative;margin-top:16px;border-radius:12px;overflow:hidden;aspect-ratio:3.2;background:#14161B}
+.ghero .bg{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.ghero.nb .bg{filter:blur(18px) brightness(.55);transform:scale(1.2)}
+.ghero::after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,transparent 40%,rgba(10,12,16,.82))}
+.ghero .gi{position:absolute;left:16px;bottom:14px;right:16px;z-index:1;display:flex;align-items:center;gap:12px;color:#fff}
+.ghero .gi img{width:56px;height:56px;border-radius:12px;object-fit:cover;border:2px solid rgba(255,255,255,.85)}
+.ghero h1{color:#fff;font-size:clamp(20px,2.6vw,28px);font-weight:800}
+.safe{display:inline-flex;align-items:center;gap:6px;margin-top:5px;padding:3px 9px;border-radius:6px;background:rgba(0,0,0,.45);border:1px solid rgba(255,255,255,.3);font-size:12.5px;font-weight:600}
+.safe svg{width:14px;height:14px}
+@media(max-width:560px){.ghero{aspect-ratio:2;margin-top:12px}.ghero .gi img{width:46px;height:46px}}
+.box h2 i{background:var(--gab1)!important}
+.mbar{display:none}
+@media(max-width:900px){
+ .gpage{padding-bottom:84px}
+ .mbar{display:flex;position:fixed;left:0;right:0;bottom:0;z-index:40;align-items:center;justify-content:space-between;gap:12px;padding:10px 16px calc(10px + env(safe-area-inset-bottom));background:#fff;border-top:1px solid var(--line);box-shadow:0 -6px 20px -12px rgba(20,22,27,.3)}
+ .mbar div{display:flex;flex-direction:column;line-height:1.2}
+ .mbar span{display:flex;align-items:center;gap:6px;font-size:13.5px;color:var(--mut)}
+ .mbar span img{width:18px;height:18px;border-radius:4px}
+ .mbar b{font-size:19px;font-weight:800;color:var(--ink)}
+ .mbar .btn{min-height:46px;padding:0 26px}
+}
 </style>
 <div id="fx" aria-hidden="true"></div>
 <div id="wp" aria-hidden="true"></div>
@@ -567,13 +599,14 @@ function home(scrollGames){
 
 function game(g){
   const S={id:'',nick:'',pk:Math.min(2,g.p.length-1),op:'airtel',tel:''};
-  app.innerHTML='<div class="page"><section class="gh"><div class="wrap">'+(g.ban?'<div class="gbn"><img src="'+g.ban+'" alt=""></div>':'')+'<div class="bc"><a href="#accueil">Accueil</a> / <a href="#jeux">Jeux</a> / '+g.n+'</div><div class="ghr"><img src="'+g.tile+'" alt=""><div><h1>'+g.n+'</h1><p>Édité par '+g.ed+'. '+(g.code?'Code envoyé après paiement.':'Livraison sur ton ID joueur.')+'</p></div></div></div></section>'
+  app.innerHTML='<div class="page gpage"><section class="gsel"><div class="wrap"><h2>Choisis ton jeu</h2><div class="gsr">'+G.map(x=>'<a href="#'+x.id+'"'+(x===g?' aria-current="page"':'')+'><span><img src="'+x.tile+'" alt=""></span><b>'+x.n+'</b></a>').join('')+'</div></div></section>'
+  +'<section class="wrap"><div class="ghero'+(g.ban?'':' nb')+'"><img class="bg" src="'+(g.ban||g.tile)+'" alt=""><div class="gi"><img src="'+g.tile+'" alt=""><div><h1>'+g.n+'</h1><span class="safe"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2l8 3v6c0 5-3.4 9.4-8 11-4.6-1.6-8-6-8-11V5z" fill="none" stroke="currentColor" stroke-width="2"/><path d="M8.5 12l2.5 2.5 4.5-5" fill="none" stroke="currentColor" stroke-width="2"/></svg>Paiement 100 % sécurisé</span></div></div></div></section>'
   +'<div class="wrap"><div class="buy"><div>'
   +'<div class="box"><h2><i>1</i>'+(g.code?'Ton compte Roblox':'Connecte ton compte joueur')+'</h2><p class="sub">'+(g.code?'Indique ton nom d\'utilisateur pour retrouver ta commande.':'Entre ton ID : on affiche ton pseudo pour vérifier que c\'est bien toi.')+'</p><div id="who"></div><details class="how"><summary>Où trouver mon '+(g.code?'nom d\'utilisateur':'ID')+' ?</summary><p>'+g.how+'</p></details></div>'
   +'<div class="box"><h2><i>2</i>Choisis le montant</h2><p class="sub">Prix en FCFA, frais Mobile Money compris.</p><div class="amt">'+g.p.map((p,i)=>'<button class="am" type="button" data-i="'+i+'" aria-pressed="'+(i===S.pk)+'"><span class="ci">'+curIcon(g)+'</span><span class="q">'+f(p[0])+'</span><span class="cu">'+g.cur+'</span><span class="p">'+F(p[2])+'</span></button>').join('')+'</div></div>'
   +'<div class="box"><h2><i>3</i>Mode de paiement</h2><p class="sub">'+(manual()?'Tu enverras le montant par transfert, puis tu colleras l\'ID de la transaction.':'Une demande de paiement va s\'ouvrir sur ton téléphone.')+'</p><div class="ops"><button class="op" type="button" data-o="airtel" aria-pressed="true"><img src="img/airtel.jpg" alt=""><span>Airtel Money<small>Code PIN Airtel</small></span></button><button class="op" type="button" data-o="moov" aria-pressed="false"><img src="img/moov.png" alt=""><span>Moov Money<small>Code PIN Moov</small></span></button></div><label class="l" for="tel">Numéro <span id="opn">Airtel Money</span></label><div class="inp"><span class="pre">+241</span><input id="tel" inputmode="tel" autocomplete="tel" placeholder="077 12 34 56"></div><div id="telr"></div></div>'
   +'</div><aside class="tk" aria-label="Récapitulatif"><h3>Récapitulatif</h3><dl id="sum"></dl><div class="tot"><span>Total</span><b id="tot"></b></div><div class="sv" id="sv"></div><button class="btn pri" type="button" id="buy">Acheter maintenant</button><p class="dm">'+(manual()?'Paiement par transfert Mobile Money, vérifié par notre équipe.':'Mode test : le paiement est simulé, aucun argent n\'est débité.')+'</p></aside></div>'
-  +'<section class="sec" style="padding-top:20px"><h2 style="font-size:26px">Autres jeux</h2><div class="more">'+tiles(G.filter(x=>x!==g))+'</div></section></div></div>';
+  +'</div></div><div class="mbar" id="mbar"><div><span id="mbq"></span><b id="mbt"></b></div><button class="btn pri" type="button" id="mbb">Acheter</button></div>';
   const who=document.getElementById('who');
   function drawWho(){
     if(S.nick){
@@ -602,8 +635,10 @@ function game(g){
     rows.forEach((r,i)=>{dt[i].textContent=r[0];dd[i].textContent=r[1];});
     document.getElementById('tot').textContent=F(p[2]);
     document.getElementById('sv').textContent='Paiement sécurisé par Mobile Money';
+    document.getElementById('mbq').innerHTML=(g.ci?'<img src="'+g.ci+'" alt="">':'')+f(p[0])+' '+g.cur;document.getElementById('mbt').textContent=F(p[2]);
   }
   drawWho();sum();
+  document.getElementById('mbb').addEventListener('click',()=>document.getElementById('buy').click());
   app.querySelectorAll('.am').forEach(b=>b.addEventListener('click',()=>{S.pk=+b.dataset.i;app.querySelectorAll('.am').forEach(x=>x.setAttribute('aria-pressed',x===b));sum();}));
   app.querySelectorAll('.op').forEach(b=>b.addEventListener('click',()=>{S.op=b.dataset.o;app.querySelectorAll('.op').forEach(x=>x.setAttribute('aria-pressed',x===b));document.getElementById('opn').textContent=S.op==='airtel'?'Airtel Money':'Moov Money';sum();}));
   document.getElementById('buy').addEventListener('click',()=>{
