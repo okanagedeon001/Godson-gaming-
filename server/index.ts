@@ -5,12 +5,15 @@ const db = new SQL(Bun.env.DATABASE_URL!);
 const PAY_MODE = Bun.env.PAYMENT_MODE || "simulation";
 const DELIVERY_MODE = Bun.env.DELIVERY_MODE || "simulation";
 
-const GAMES: Record<string, { n: string; cur: string; byId: boolean; p: number[][] }> = {
+const GAMES: Record<string, { n: string; cur: string; byId: boolean; p: number[][]; re?: RegExp; fmt?: string }> = {
   "free-fire": { n: "Free Fire", cur: "Diamants", byId: true, p: [[100,600,750],[210,1200,1450],[530,3050,3650],[1080,6050,7250],[2200,12100,14500]] },
   "pubg-mobile": { n: "PUBG Mobile", cur: "UC", byId: true, p: [[60,600,750],[325,3000,3600],[660,6050,7250],[1800,15150,18200],[3850,30300,36350],[8100,60600,72700]] },
   "call-of-duty-mobile": { n: "Call of Duty Mobile", cur: "CP", byId: true, p: [[80,600,750],[420,3000,3600],[880,6050,7250],[2400,15150,18200],[5000,30300,36350],[10800,60600,72700]] },
   "blood-strike": { n: "Blood Strike", cur: "Gold", byId: true, p: [[105,600,750],[320,1800,2150],[540,3000,3600],[1100,6050,7250],[2260,12100,14500],[5800,30300,36350]] },
   "efootball": { n: "eFootball", cur: "Coins", byId: true, p: [[130,700,850],[300,1650,2000],[550,2900,3500],[1040,5350,6400],[2130,10900,13100],[3250,16350,19600],[5700,26650,32000],[12800,56950,68350]] },
+  "mobile-legends": { n: "Mobile Legends", cur: "Diamants", byId: true, re: /^\d{6,12}\s*\(?\d{3,5}\)?$/, fmt: "123456789 (2345)", p: [[86,800,950],[172,1550,1850],[257,2300,2750],[706,6200,7450],[2195,18850,22600]] },
+  "genshin-impact": { n: "Genshin Impact", cur: "Cristaux", byId: true, re: /^[6-9]\d{8}$/, fmt: "712345678", p: [[60,600,750],[330,3000,3600],[1090,9100,10900],[2240,18150,21800],[3880,30300,36350],[8080,60600,72700]] },
+  "honor-of-kings": { n: "Honor of Kings", cur: "Tokens", byId: true, p: [[80,600,750],[240,1800,2150],[400,3000,3600],[830,6050,7250],[1245,9100,10900]] },
   "roblox": { n: "Roblox", cur: "Robux", byId: false, p: [[400,3000,3600],[800,6050,7250],[1700,12100,14500],[4500,30300,36350],[10000,60600,72700]] },
 };
 
@@ -49,8 +52,8 @@ async function body(req: Request) { try { return await req.json(); } catch { ret
 // Vérification du joueur : simulée tant qu'aucun fournisseur n'est branché
 async function checkPlayer(game: string, playerId: string) {
   if (DELIVERY_MODE === "simulation") {
-    if (playerId.endsWith("000")) return { found: false };
-    return { found: true, nickname: "Joueur_" + playerId.slice(-4) };
+    if (playerId.replace(/\D/g, "").endsWith("000")) return { found: false };
+    return { found: true, nickname: "Joueur_" + playerId.replace(/\D/g, "").slice(-4) };
   }
   throw new Error("Fournisseur réel non configuré");
 }
@@ -143,7 +146,7 @@ Bun.serve({
         if (!g) return fail("Jeu inconnu");
         const id = String(playerId).trim();
         if (!g.byId) return id.length >= 3 ? json({ ok: true, nickname: id }) : fail("Entre ton nom d'utilisateur.");
-        if (!/^\d{5,14}$/.test(id)) return fail("Un ID contient seulement des chiffres (5 à 14).");
+        if (!(g.re || /^\d{5,14}$/).test(id)) return fail(g.fmt ? `Format attendu : ${g.fmt}` : "Un ID contient seulement des chiffres (5 à 14).");
         const r = await checkPlayer(game, id);
         return r.found ? json({ ok: true, nickname: r.nickname }) : fail("Aucun compte trouvé avec cet ID.", 404);
       }
@@ -158,7 +161,7 @@ Bun.serve({
         const id = String(playerId).trim();
         let nickname = id;
         if (g.byId) {
-          if (!/^\d{5,14}$/.test(id)) return fail("ID joueur invalide.");
+          if (!(g.re || /^\d{5,14}$/).test(id)) return fail("ID joueur invalide.");
           const c = await checkPlayer(game, id);
           if (!c.found) return fail("Aucun compte trouvé avec cet ID.", 404);
           nickname = c.nickname!;
