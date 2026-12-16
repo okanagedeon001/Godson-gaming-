@@ -4,20 +4,63 @@ import { SQL } from "bun";
 const db = new SQL(Bun.env.DATABASE_URL!);
 const PAY_MODE = Bun.env.PAYMENT_MODE || "simulation";
 const DELIVERY_MODE = Bun.env.DELIVERY_MODE || "simulation";
+const GD_RAW = Bun.env.GAMESDROP_TOKEN || "";
+const GD_TOKEN = GD_RAW.trim().replace(/^["'`]+|["'`]+$/g, "").replace(/^Bearer\s+/i, "").replace(/^Authorization:\s*/i, "").trim();
+// Forme de la clé, sans jamais l'afficher
+console.log("[gamesdrop] forme de la clé", JSON.stringify({ longueur: GD_TOKEN.length, longueurBrute: GD_RAW.length, nettoyée: GD_RAW.trim() !== GD_TOKEN, ressembleJWT: GD_TOKEN.startsWith("eyJ"), espacesInternes: /\s/.test(GD_TOKEN), caractères: GD_TOKEN.replace(/[A-Za-z0-9]/g, "").split("").filter((c, i, a) => a.indexOf(c) === i).join("") }));
+const GD_BASE = "https://partner.gamesdrop.io";
+
+// GamesDrop Partner API : jeton de boutique dans l'en-tête Authorization (sans "Bearer"), appelé uniquement depuis ce serveur.
+async function gd(path: string, body?: unknown) {
+  const r = await fetch(GD_BASE + path, {
+    method: body === undefined ? "GET" : "POST",
+    headers: { Authorization: GD_TOKEN, "Content-Type": "application/json" },
+    body: body === undefined ? undefined : JSON.stringify(body),
+    signal: AbortSignal.timeout(20000),
+  });
+  const text = await r.text();
+  let data: any; try { data = JSON.parse(text); } catch { data = { raw: text.slice(0, 300) }; }
+  return { http: r.status, data };
+}
+
+// Diagnostic au démarrage : visible seulement dans les journaux Railway du propriétaire.
+async function gdDiagnostic() {
+  try { const ip = await (await fetch("https://api.ipify.org?format=json", { signal: AbortSignal.timeout(8000) })).json(); console.log("[gamesdrop] IP sortante du serveur", ip.ip); } catch (e) { console.log("[gamesdrop] IP sortante inconnue", String(e)); }
+  if (!GD_TOKEN) { console.log("[gamesdrop] aucun jeton GAMESDROP_TOKEN"); return; }
+  try {
+    const b = await gd("/api/v1/offers/balance");
+    const d = b.data || {};
+    console.log("[gamesdrop] solde", JSON.stringify({ http: b.http, balance: d.balance, draftBalance: d.draftBalance, isPostpaid: d.isPostpaid, balanceProfile: d.balanceProfile, currency: d.currency?.code, shopName: d.shopName, error: d.error || d.message }));
+    if (b.http === 401) return;
+    const t = await gd("/api/v1/offers/find-one", { offerId: 999, quantity: 1 });
+    console.log("[gamesdrop] test 999 find-one", JSON.stringify({ http: t.http, price: t.data?.price, unitPrice: t.data?.unitPrice, currency: t.data?.currency, error: t.data?.error || t.data?.message }));
+    const c = await gd("/api/v1/offers/check-game-data", { offerId: 999, gameUserId: "12345678" });
+    console.log("[gamesdrop] test 999 check-game-data", JSON.stringify({ http: c.http, ...c.data }));
+    for (const q of ["Free Fire", "PUBG", "Call of Duty", "Blood Strike", "eFootball", "Mobile Legends", "Genshin", "Honor of Kings", "Roblox"]) {
+      const r = await gd("/api/v1/offers/sync", { search: q, limit: 200, page: 1 });
+      const rows: any[] = r.data?.rows || [];
+      console.log(`[gamesdrop] catalogue "${q}" : ${rows.length} offres (http ${r.http})${rows.length ? "" : " " + JSON.stringify(r.data).slice(0, 200)}`);
+      if (r.http === 403) break;
+      for (const o of rows.slice(0, 60))
+        console.log(`[gamesdrop]   #${o.offerGroupId} | ${o.productName} | ${o.offerGroupName} | ${o.price} ${o.currency?.code ?? o.currency ?? ""} | ${o.regionCode ?? ""} | id:${o.isRequiredGameUserId ? "oui" : "non"} serveur:${o.isRequiredGameServerId ? "oui" : "non"} | stock:${o.inStock}`);
+    }
+  } catch (e) { console.log("[gamesdrop] erreur diagnostic", String(e)); }
+}
+setTimeout(() => gdDiagnostic(), 1000);
 
 const GAMES: Record<string, { n: string; cur: string; byId: boolean; p: number[][]; re?: RegExp; fmt?: string }> = {
-  "free-fire": { n: "Free Fire", cur: "Diamants", byId: true, p: [[100,612,800],[210,1218,1550],[530,3047,3800],[1080,6083,7550],[2200,12159,15050]] },
-  "pubg-mobile": { n: "PUBG Mobile", cur: "UC", byId: true, p: [[60,600,750],[325,3000,3750],[660,6050,7500],[1800,15150,18750],[3850,30300,37500],[8100,60600,75000]] },
-  "call-of-duty-mobile": { n: "Call of Duty Mobile", cur: "CP", byId: true, p: [[80,600,750],[420,3000,3750],[880,6050,7500],[2400,15150,18750],[5000,30300,37500],[10800,60600,75000]] },
-  "blood-strike": { n: "Blood Strike", cur: "Gold", byId: true, p: [[105,600,750],[320,1800,2250],[540,3000,3750],[1100,6050,7500],[2260,12100,15000],[5800,30300,37500]] },
-  "efootball": { n: "eFootball", cur: "Coins", byId: true, p: [[130,700,900],[300,1650,2050],[550,2900,3600],[1040,5350,6650],[2130,10900,13500],[3250,16350,20250],[5700,26650,33000],[12800,56950,70500]] },
-  "mobile-legends": { n: "Mobile Legends", cur: "Diamants", byId: true, re: /^\d{6,12}\s*\(?\d{3,5}\)?$/, fmt: "123456789 (2345)", p: [[86,800,1000],[172,1550,1950],[257,2300,2850],[706,6200,7700],[2195,18850,23350]] },
-  "genshin-impact": { n: "Genshin Impact", cur: "Cristaux", byId: true, re: /^[6-9]\d{8}$/, fmt: "712345678", p: [[60,600,750],[330,3000,3750],[1090,9100,11300],[2240,18150,22500],[3880,30300,37500],[8080,60600,75000]] },
-  "honor-of-kings": { n: "Honor of Kings", cur: "Tokens", byId: true, p: [[80,600,750],[240,1800,2250],[400,3000,3750],[830,6050,7500],[1245,9100,11300]] },
-  "roblox": { n: "Roblox", cur: "Robux", byId: false, p: [[400,3000,3750],[800,6050,7500],[1700,12100,15000],[4500,30300,37500],[10000,60600,75000]] },
+  "free-fire": { n: "Free Fire", cur: "Diamants", byId: true, p: [[100,612,850],[210,1218,1650],[530,3047,4050],[1080,6083,8100],[2200,12159,16150]] },
+  "pubg-mobile": { n: "PUBG Mobile", cur: "UC", byId: true, p: [[60,600,800],[325,3000,4000],[660,6050,8050],[1800,15150,20150],[3850,30300,40250],[8100,60600,80450]] },
+  "call-of-duty-mobile": { n: "Call of Duty Mobile", cur: "CP", byId: true, p: [[80,600,800],[420,3000,4000],[880,6050,8050],[2400,15150,20150],[5000,30300,40250],[10800,60600,80450]] },
+  "blood-strike": { n: "Blood Strike", cur: "Gold", byId: true, p: [[105,600,800],[320,1800,2400],[540,3000,4000],[1100,6050,8050],[2260,12100,16100],[5800,30300,40250]] },
+  "efootball": { n: "eFootball", cur: "Coins", byId: true, p: [[130,700,950],[300,1650,2200],[550,2900,3850],[1040,5350,7150],[2130,10900,14500],[3250,16350,21750],[5700,26650,35400],[12800,56950,75600]] },
+  "mobile-legends": { n: "Mobile Legends", cur: "Diamants", byId: true, re: /^\d{6,12}\s*\(?\d{3,5}\)?$/, fmt: "123456789 (2345)", p: [[86,800,1100],[172,1550,2100],[257,2300,3100],[706,6200,8250],[2195,18850,25050]] },
+  "genshin-impact": { n: "Genshin Impact", cur: "Cristaux", byId: true, re: /^[6-9]\d{8}$/, fmt: "712345678", p: [[60,600,800],[330,3000,4000],[1090,9100,12100],[2240,18150,24100],[3880,30300,40250],[8080,60600,80450]] },
+  "honor-of-kings": { n: "Honor of Kings", cur: "Tokens", byId: true, p: [[80,600,800],[240,1800,2400],[400,3000,4000],[830,6050,8050],[1245,9100,12100]] },
+  "roblox": { n: "Roblox", cur: "Robux", byId: false, p: [[400,3000,4000],[800,6050,8050],[1700,12100,16100],[4500,30300,40250],[10000,60600,80450]] },
 };
 
-// Prix de vente = prix officiel + 20 %. Répartition : prix officiel → solde fournisseur, supplément → compte GODSON.
+// Prix de vente = coût fournisseur × 1,03 (frais GamesDrop) × 1,25 / 0,97 (frais Mobile Money) : 25 % net, arrondi aux 50 FCFA supérieurs.
 // Préfixes Gabon : Airtel 074/076/077, Moov 060/062/063/065/066
 const OPS: Record<string, string[]> = { airtel: ["074", "076", "077"], moov: ["060", "062", "063", "065", "066"] };
 
@@ -105,7 +148,7 @@ Bun.serve({
     const path = url.pathname.replace(/\/+$/, "") || "/";
     if (req.method === "OPTIONS") return new Response(null, { status: 204, headers: cors });
     try {
-      if (path === "/" || path === "/api/health") return json({ ok: true, service: "GODSON SHOP API", payment: PAY_MODE, delivery: DELIVERY_MODE });
+      if (path === "/" || path === "/api/health") return json({ ok: true, service: "GODSON SHOP API", payment: PAY_MODE, delivery: DELIVERY_MODE, gamesdrop: GD_TOKEN ? "configuré" : "absent" });
       if (path === "/api/games" && req.method === "GET")
         return json({ ok: true, games: Object.entries(GAMES).map(([id, g]) => ({ id, name: g.n, currency: g.cur, byId: g.byId, packs: g.p.map(([qty, official, price], i) => ({ index: i, qty, official, price })) })) });
 
