@@ -1,14 +1,33 @@
-// GODSON SHOP — serveur de test (paiement et livraison simulés)
+// GODSON SHOP — serveur (paiement manuel par transfert + preuve, ou simulation)
 import { SQL } from "bun";
 
 const db = new SQL(Bun.env.DATABASE_URL!);
 const PAY_MODE = Bun.env.PAYMENT_MODE || "simulation";
 const DELIVERY_MODE = Bun.env.DELIVERY_MODE || "simulation";
+const PAY = { mode: PAY_MODE, airtel: (Bun.env.PAY_AIRTEL || "").trim(), moov: (Bun.env.PAY_MOOV || "").trim(), nom: (Bun.env.PAY_NAME || "").trim() };
+const ADMIN_KEY = (Bun.env.ADMIN_KEY || "").trim();
+const PUBLIC_API = "https://api-production-a66ba4b7.up.railway.app";
+
+// Notification WhatsApp au propriétaire (CallMeBot) : texte seul, jamais bloquant.
+async function notify(text: string) {
+  const phone = (Bun.env.CALLMEBOT_PHONE || "").replace(/\s/g, ""), key = (Bun.env.CALLMEBOT_APIKEY || "").trim();
+  if (!phone || !key) { console.log("[whatsapp] non configuré :", text.split("\n")[0]); return; }
+  try {
+    const u = "https://api.callmebot.com/whatsapp.php?phone=" + encodeURIComponent(phone) + "&text=" + encodeURIComponent(text) + "&apikey=" + encodeURIComponent(key);
+    const r = await fetch(u, { signal: AbortSignal.timeout(15000) });
+    console.log("[whatsapp] envoi", r.status);
+  } catch (e) { console.log("[whatsapp] échec", String(e)); }
+}
+const opName = (o: string) => (o === "airtel" ? "Airtel Money" : "Moov Money");
 const GD_RAW = Bun.env.GAMESDROP_TOKEN || "";
 const GD_TOKEN = GD_RAW.trim().replace(/^["'`]+|["'`]+$/g, "").replace(/^Bearer\s+/i, "").replace(/^Authorization:\s*/i, "").trim();
 // Forme de la clé, sans jamais l'afficher
 console.log("[gamesdrop] forme de la clé", JSON.stringify({ longueur: GD_TOKEN.length, longueurBrute: GD_RAW.length, nettoyée: GD_RAW.trim() !== GD_TOKEN, ressembleJWT: GD_TOKEN.startsWith("eyJ"), espacesInternes: /\s/.test(GD_TOKEN), caractères: GD_TOKEN.replace(/[A-Za-z0-9]/g, "").split("").filter((c, i, a) => a.indexOf(c) === i).join("") }));
 const GD_BASE = "https://partner.gamesdrop.io";
+// Proxy à IP fixe (Fixie) : seuls les appels GamesDrop passent par lui, pour économiser le quota.
+const GD_PROXY = (Bun.env.FIXIE_URL || "").trim();
+console.log("[gamesdrop] proxy IP fixe", GD_PROXY ? "actif" : "absent");
+console.log("[config] paiement", PAY.mode, "| admin", ADMIN_KEY ? "activé" : "non configuré", "| whatsapp", Bun.env.CALLMEBOT_APIKEY ? "configuré" : "non configuré");
 
 // GamesDrop Partner API : jeton de boutique dans l'en-tête Authorization (sans "Bearer"), appelé uniquement depuis ce serveur.
 async function gd(path: string, body?: unknown) {
@@ -17,7 +36,8 @@ async function gd(path: string, body?: unknown) {
     headers: { Authorization: GD_TOKEN, "Content-Type": "application/json" },
     body: body === undefined ? undefined : JSON.stringify(body),
     signal: AbortSignal.timeout(20000),
-  });
+    ...(GD_PROXY ? { proxy: GD_PROXY } : {}),
+  } as any);
   const text = await r.text();
   let data: any; try { data = JSON.parse(text); } catch { data = { raw: text.slice(0, 300) }; }
   return { http: r.status, data };
@@ -25,7 +45,7 @@ async function gd(path: string, body?: unknown) {
 
 // Diagnostic au démarrage : visible seulement dans les journaux Railway du propriétaire.
 async function gdDiagnostic() {
-  try { const ip = await (await fetch("https://api.ipify.org?format=json", { signal: AbortSignal.timeout(8000) })).json(); console.log("[gamesdrop] IP sortante du serveur", ip.ip); } catch (e) { console.log("[gamesdrop] IP sortante inconnue", String(e)); }
+  try { const ip = await (await fetch("https://api.ipify.org?format=json", { signal: AbortSignal.timeout(8000), ...(GD_PROXY ? { proxy: GD_PROXY } : {}) } as any)).json(); console.log(GD_PROXY ? "[gamesdrop] IP fixe vue par GamesDrop (via proxy)" : "[gamesdrop] IP sortante du serveur", ip.ip); } catch (e) { console.log("[gamesdrop] IP sortante inconnue", String(e)); }
   if (!GD_TOKEN) { console.log("[gamesdrop] aucun jeton GAMESDROP_TOKEN"); return; }
   try {
     const b = await gd("/api/v1/offers/balance");
@@ -49,7 +69,7 @@ async function gdDiagnostic() {
 setTimeout(() => gdDiagnostic(), 1000);
 
 const GAMES: Record<string, { n: string; cur: string; byId: boolean; p: number[][]; re?: RegExp; fmt?: string }> = {
-  "free-fire": { n: "Free Fire", cur: "Diamants", byId: true, p: [[100,612,850],[210,1218,1650],[530,3047,4050],[1080,6083,8100],[2200,12159,16150]] },
+  "free-fire": { n: "Free Fire", cur: "Diamants", byId: true, re: /^\d{8,12}$/, fmt: "8 à 12 chiffres", p: [[100,612,850],[210,1218,1650],[530,3047,4050],[1080,6083,8100],[2200,12159,16150]] },
   "pubg-mobile": { n: "PUBG Mobile", cur: "UC", byId: true, p: [[60,600,800],[325,3000,4000],[660,6050,8050],[1800,15150,20150],[3850,30300,40250],[8100,60600,80450]] },
   "call-of-duty-mobile": { n: "Call of Duty Mobile", cur: "CP", byId: true, p: [[80,600,800],[420,3000,4000],[880,6050,8050],[2400,15150,20150],[5000,30300,40250],[10800,60600,80450]] },
   "blood-strike": { n: "Blood Strike", cur: "Gold", byId: true, p: [[105,600,800],[320,1800,2400],[540,3000,4000],[1100,6050,8050],[2260,12100,16100],[5800,30300,40250]] },
@@ -71,11 +91,12 @@ await db`CREATE TABLE IF NOT EXISTS orders (
   player_id TEXT NOT NULL, nickname TEXT, operator TEXT NOT NULL, phone TEXT NOT NULL,
   status TEXT NOT NULL, reason TEXT, gift_code TEXT, created_at TIMESTAMPTZ DEFAULT now(), updated_at TIMESTAMPTZ DEFAULT now())`;
 await db`ALTER TABLE orders ADD COLUMN IF NOT EXISTS supplier_amount INT, ADD COLUMN IF NOT EXISTS margin INT`;
+await db`ALTER TABLE orders ADD COLUMN IF NOT EXISTS mode TEXT, ADD COLUMN IF NOT EXISTS txid TEXT, ADD COLUMN IF NOT EXISTS proof BYTEA, ADD COLUMN IF NOT EXISTS proof_type TEXT, ADD COLUMN IF NOT EXISTS proof_token TEXT`;
 await db`CREATE TABLE IF NOT EXISTS events (id SERIAL PRIMARY KEY, ref TEXT, kind TEXT, detail JSONB, at TIMESTAMPTZ DEFAULT now())`;
 
 const cors = {
   "Access-Control-Allow-Origin": "*",
-  "Access-Control-Allow-Headers": "Content-Type, Authorization",
+  "Access-Control-Allow-Headers": "Content-Type, Authorization, X-Admin-Key",
   "Access-Control-Allow-Methods": "GET, POST, OPTIONS",
 };
 const json = (data: unknown, status = 200) => new Response(JSON.stringify(data), { status, headers: { "Content-Type": "application/json", ...cors } });
@@ -92,13 +113,9 @@ async function currentUser(req: Request) {
 }
 async function body(req: Request) { try { return await req.json(); } catch { return {}; } }
 
-// Vérification du joueur : simulée tant qu'aucun fournisseur n'est branché
+// Vérification de l'ID : uniquement son format (nombre de chiffres), aucun pseudo affiché.
 async function checkPlayer(game: string, playerId: string) {
-  if (DELIVERY_MODE === "simulation") {
-    if (playerId.replace(/\D/g, "").endsWith("000")) return { found: false };
-    return { found: true, nickname: "Joueur_" + playerId.replace(/\D/g, "").slice(-4) };
-  }
-  throw new Error("Fournisseur réel non configuré");
+  return { found: true, nickname: playerId };
 }
 
 // Paiement simulé : reproduit le parcours USSD push (demande → PIN → rappel serveur)
@@ -137,9 +154,12 @@ async function deliver(ref: string) {
   await log(ref, "delivered");
 }
 
-const pub = (o: any) => ({ ref: o.ref, game: o.game, gameName: GAMES[o.game]?.n, qty: o.qty, currency: GAMES[o.game]?.cur, price: o.price, supplierAmount: o.supplier_amount, margin: o.margin,
-  playerId: o.player_id, nickname: o.nickname, operator: o.operator, phone: o.phone, status: o.status, reason: o.reason,
-  giftCode: o.gift_code, createdAt: o.created_at, updatedAt: o.updated_at });
+// Vue client : sans coût fournisseur ni marge, numéro masqué.
+const pub = (o: any) => ({ ref: o.ref, game: o.game, gameName: GAMES[o.game]?.n, qty: o.qty, currency: GAMES[o.game]?.cur, price: o.price,
+  playerId: o.player_id, nickname: o.nickname, operator: o.operator, phone: String(o.phone).slice(0, 3) + " •• •• " + String(o.phone).slice(-2), status: o.status, reason: o.reason,
+  giftCode: o.gift_code, mode: o.mode || "simulation", createdAt: o.created_at, updatedAt: o.updated_at });
+const adminPub = (o: any) => ({ ...pub(o), phone: o.phone, supplierAmount: o.supplier_amount, margin: o.margin, txid: o.txid, proofUrl: o.proof_token ? `${PUBLIC_API}/api/proof/${o.ref}?t=${o.proof_token}` : null });
+const isAdmin = (req: Request) => !!ADMIN_KEY && (req.headers.get("X-Admin-Key") || "") === ADMIN_KEY;
 
 Bun.serve({
   port: Number(Bun.env.PORT || 3000),
@@ -149,8 +169,9 @@ Bun.serve({
     if (req.method === "OPTIONS") return new Response(null, { status: 204, headers: cors });
     try {
       if (path === "/" || path === "/api/health") return json({ ok: true, service: "GODSON SHOP API", payment: PAY_MODE, delivery: DELIVERY_MODE, gamesdrop: GD_TOKEN ? "configuré" : "absent" });
+      if (path === "/api/config") return json({ ok: true, pay: PAY.mode === "manuel" ? PAY : { mode: PAY.mode } });
       if (path === "/api/games" && req.method === "GET")
-        return json({ ok: true, games: Object.entries(GAMES).map(([id, g]) => ({ id, name: g.n, currency: g.cur, byId: g.byId, packs: g.p.map(([qty, official, price], i) => ({ index: i, qty, official, price })) })) });
+        return json({ ok: true, games: Object.entries(GAMES).map(([id, g]) => ({ id, name: g.n, currency: g.cur, byId: g.byId, packs: g.p.map(([qty, official, price], i) => ({ index: i, qty, price })) })) });
 
       if (path === "/api/register" && req.method === "POST") {
         const { username = "", password = "" } = await body(req);
@@ -189,7 +210,7 @@ Bun.serve({
         if (!g) return fail("Jeu inconnu");
         const id = String(playerId).trim();
         if (!g.byId) return id.length >= 3 ? json({ ok: true, nickname: id }) : fail("Entre ton nom d'utilisateur.");
-        if (!(g.re || /^\d{5,14}$/).test(id)) return fail(g.fmt ? `Format attendu : ${g.fmt}` : "Un ID contient seulement des chiffres (5 à 14).");
+        if (!(g.re || /^\d{5,20}$/).test(id)) return fail(g.fmt ? `Format attendu : ${g.fmt}` : "Un ID contient seulement des chiffres (5 à 20).");
         const r = await checkPlayer(game, id);
         return r.found ? json({ ok: true, nickname: r.nickname }) : fail("Aucun compte trouvé avec cet ID.", 404);
       }
@@ -204,20 +225,22 @@ Bun.serve({
         const id = String(playerId).trim();
         let nickname = id;
         if (g.byId) {
-          if (!(g.re || /^\d{5,14}$/).test(id)) return fail("ID joueur invalide.");
+          if (!(g.re || /^\d{5,20}$/).test(id)) return fail(g.fmt ? `ID joueur invalide : ${g.fmt}.` : "ID joueur invalide.");
           const c = await checkPlayer(game, id);
           if (!c.found) return fail("Aucun compte trouvé avec cet ID.", 404);
           nickname = c.nickname!;
-        }
+        } else if (id.length < 3) return fail("Entre ton nom d'utilisateur.");
         const tel = String(phone).replace(/\D/g, "").replace(/^241/, "");
         if (!/^0\d{8}$/.test(tel)) return fail("Numéro invalide : 9 chiffres, par exemple 077 12 34 56.");
         if (!OPS[operator]) return fail("Choisis Airtel Money ou Moov Money.");
         if (!OPS[operator].includes(tel.slice(0, 3))) return fail(`Ce numéro n'est pas un numéro ${operator === "airtel" ? "Airtel" : "Moov"}.`);
         const ref = newRef();
-        await db`INSERT INTO orders (ref, user_id, game, qty, price, supplier_amount, margin, player_id, nickname, operator, phone, status)
-                 VALUES (${ref}, ${user?.id ?? null}, ${game}, ${p[0]}, ${p[2]}, ${p[1]}, ${p[2] - p[1]}, ${id}, ${nickname}, ${operator}, ${tel}, 'awaiting_payment')`;
-        await log(ref, "payment_requested", { mode: PAY_MODE, amount: p[2], operator });
-        if (PAY_MODE === "simulation") simulatePayment(ref, tel);
+        const manuel = PAY.mode === "manuel";
+        await db`INSERT INTO orders (ref, user_id, game, qty, price, supplier_amount, margin, player_id, nickname, operator, phone, status, mode)
+                 VALUES (${ref}, ${user?.id ?? null}, ${game}, ${p[0]}, ${p[2]}, ${p[1]}, ${p[2] - p[1]}, ${id}, ${nickname}, ${operator}, ${tel}, ${manuel ? "awaiting_transfer" : "awaiting_payment"}, ${manuel ? "manuel" : "simulation"})`;
+        await log(ref, "payment_requested", { mode: PAY.mode, amount: p[2], operator });
+        if (manuel) notify(`🛒 Nouvelle commande ${ref}\n${g.n} : ${p[0]} ${g.cur}\nMontant : ${p[2]} FCFA\nID joueur : ${id}\nClient : ${tel} (${opName(operator)})\nStatut : en attente du paiement`);
+        else if (PAY_MODE === "simulation") simulatePayment(ref, tel);
         return json({ ok: true, order: pub((await db`SELECT * FROM orders WHERE ref = ${ref}`)[0]) }, 201);
       }
       if (path === "/api/orders" && req.method === "GET") {
@@ -225,6 +248,53 @@ Bun.serve({
         if (!user) return fail("Non connecté", 401);
         const rows = await db`SELECT * FROM orders WHERE user_id = ${user.id} ORDER BY created_at DESC LIMIT 50`;
         return json({ ok: true, orders: rows.map(pub) });
+      }
+      const pm = path.match(/^\/api\/orders\/(GG-[A-Z0-9]+)\/proof$/);
+      if (pm && req.method === "POST") {
+        const o = (await db`SELECT * FROM orders WHERE ref = ${pm[1]}`)[0];
+        if (!o) return fail("Commande introuvable", 404);
+        if (o.status !== "awaiting_transfer") return fail("Cette commande est déjà en cours de traitement.");
+        const { txid = "", image = "" } = await body(req);
+        const mm = String(image).match(/^data:(image\/(?:jpeg|png|webp));base64,([A-Za-z0-9+/=]+)$/);
+        if (!mm) return fail("Ajoute la capture d'écran de ton paiement.");
+        const buf = Buffer.from(mm[2], "base64");
+        if (buf.length > 2_500_000) return fail("Capture trop lourde (2,5 Mo maximum).");
+        const t = newToken(), tx = String(txid).trim().slice(0, 40);
+        await db`UPDATE orders SET status = 'pending_review', txid = ${tx || null}, proof = ${buf}, proof_type = ${mm[1]}, proof_token = ${t}, updated_at = now() WHERE ref = ${o.ref}`;
+        await log(o.ref, "proof_received", { size: buf.length });
+        const g = GAMES[o.game];
+        notify(`💰 Preuve de paiement reçue ${o.ref}\n${g?.n} : ${o.qty} ${g?.cur}\nMontant attendu : ${o.price} FCFA\nID joueur : ${o.player_id}\nClient : ${o.phone} (${opName(o.operator)})${tx ? "\nID transaction : " + tx : ""}\nCapture : ${PUBLIC_API}/api/proof/${o.ref}?t=${t}\nValide dans l'espace admin : https://godson-shop.vercel.app/#admin`);
+        return json({ ok: true, order: pub((await db`SELECT * FROM orders WHERE ref = ${o.ref}`)[0]) });
+      }
+      const pf = path.match(/^\/api\/proof\/(GG-[A-Z0-9]+)$/);
+      if (pf && req.method === "GET") {
+        const o = (await db`SELECT ref, proof, proof_type, proof_token FROM orders WHERE ref = ${pf[1]}`)[0];
+        const t = url.searchParams.get("t") || "";
+        if (!o || !o.proof || !o.proof_token || t !== o.proof_token) return new Response("Introuvable", { status: 404, headers: cors });
+        return new Response(o.proof, { headers: { "Content-Type": o.proof_type || "image/jpeg", "Cache-Control": "private, max-age=3600", ...cors } });
+      }
+      if (path === "/api/admin/orders" && req.method === "GET") {
+        if (!ADMIN_KEY) return fail("Espace admin pas encore activé : ajoute ADMIN_KEY dans Railway.", 503);
+        if (!isAdmin(req)) return fail("Clé admin incorrecte.", 401);
+        const rows = await db`SELECT ref, user_id, game, qty, price, supplier_amount, margin, player_id, nickname, operator, phone, status, reason, gift_code, mode, txid, proof_token, created_at, updated_at FROM orders ORDER BY created_at DESC LIMIT 200`;
+        return json({ ok: true, orders: rows.map(adminPub) });
+      }
+      const am = path.match(/^\/api\/admin\/orders\/(GG-[A-Z0-9]+)$/);
+      if (am && req.method === "POST") {
+        if (!isAdmin(req)) return fail("Clé admin incorrecte.", 401);
+        const o = (await db`SELECT * FROM orders WHERE ref = ${am[1]}`)[0];
+        if (!o) return fail("Commande introuvable", 404);
+        const { action = "", reason = "", giftCode = "" } = await body(req);
+        const next: Record<string, [string[], string]> = {
+          paid: [["awaiting_transfer", "pending_review"], "paid"], refused: [["awaiting_transfer", "pending_review"], "payment_failed"],
+          delivered: [["paid", "delivering"], "delivered"], refunded: [["paid", "delivering"], "refunded"],
+        };
+        const n = next[action];
+        if (!n) return fail("Action inconnue");
+        if (!n[0].includes(o.status)) return fail("Action impossible pour une commande au statut « " + o.status + " ».");
+        await db`UPDATE orders SET status = ${n[1]}, reason = ${String(reason).slice(0, 200) || null}, gift_code = ${String(giftCode).slice(0, 80) || o.gift_code}, updated_at = now() WHERE ref = ${o.ref}`;
+        await log(o.ref, "admin_" + action, {});
+        return json({ ok: true });
       }
       const m = path.match(/^\/api\/orders\/(GG-[A-Z0-9]+)$/);
       if (m && req.method === "GET") {
