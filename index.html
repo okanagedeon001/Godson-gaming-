@@ -449,7 +449,7 @@ h2{font-size:clamp(20px,2.2vw,24px)}
 .inp .btn{min-height:38px!important;padding:0 14px}
 .amt{gap:8px!important}
 .am{border-radius:8px!important;background:#fff!important;border:1.5px solid var(--line)!important;padding:12px 8px!important;transform:none!important}
-.am .ci{display:none}.am .ci:has(img){display:block;width:30px;height:30px;margin:0 auto 6px}.am .ci img{width:100%;height:100%;object-fit:cover;border-radius:7px;mix-blend-mode:normal}.gb img{display:block;width:100%;aspect-ratio:3.2;object-fit:cover;border-radius:10px;margin-bottom:14px}@media(max-width:560px){.gb img{aspect-ratio:2.2}}
+.am .ci{display:none}.am .ci:has(img){display:block;width:30px;height:30px;margin:0 auto 6px}.am .ci img{width:100%;height:100%;object-fit:cover;border-radius:7px;mix-blend-mode:normal}.gbn img{display:block;width:100%;aspect-ratio:3.2;object-fit:cover;border-radius:10px;margin-bottom:14px}@media(max-width:560px){.gbn img{aspect-ratio:2.2}}
 .am .q{font-size:18px;font-weight:800;color:var(--ink)}
 .am .cu{color:var(--mut);font-size:12.5px}
 .am .p{font-weight:700;color:var(--ink);margin-top:4px;font-variant-numeric:tabular-nums}
@@ -567,7 +567,7 @@ function home(scrollGames){
 
 function game(g){
   const S={id:'',nick:'',pk:Math.min(2,g.p.length-1),op:'airtel',tel:''};
-  app.innerHTML='<div class="page"><section class="gh"><div class="wrap">'+(g.ban?'<div class="gb"><img src="'+g.ban+'" alt=""></div>':'')+'<div class="bc"><a href="#accueil">Accueil</a> / <a href="#jeux">Jeux</a> / '+g.n+'</div><div class="ghr"><img src="'+g.tile+'" alt=""><div><h1>'+g.n+'</h1><p>Édité par '+g.ed+'. '+(g.code?'Code envoyé après paiement.':'Livraison sur ton ID joueur.')+'</p></div></div></div></section>'
+  app.innerHTML='<div class="page"><section class="gh"><div class="wrap">'+(g.ban?'<div class="gbn"><img src="'+g.ban+'" alt=""></div>':'')+'<div class="bc"><a href="#accueil">Accueil</a> / <a href="#jeux">Jeux</a> / '+g.n+'</div><div class="ghr"><img src="'+g.tile+'" alt=""><div><h1>'+g.n+'</h1><p>Édité par '+g.ed+'. '+(g.code?'Code envoyé après paiement.':'Livraison sur ton ID joueur.')+'</p></div></div></div></section>'
   +'<div class="wrap"><div class="buy"><div>'
   +'<div class="box"><h2><i>1</i>'+(g.code?'Ton compte Roblox':'Connecte ton compte joueur')+'</h2><p class="sub">'+(g.code?'Indique ton nom d\'utilisateur pour retrouver ta commande.':'Entre ton ID : on affiche ton pseudo pour vérifier que c\'est bien toi.')+'</p><div id="who"></div><details class="how"><summary>Où trouver mon '+(g.code?'nom d\'utilisateur':'ID')+' ?</summary><p>'+g.how+'</p></details></div>'
   +'<div class="box"><h2><i>2</i>Choisis le montant</h2><p class="sub">Prix en FCFA, frais Mobile Money compris.</p><div class="amt">'+g.p.map((p,i)=>'<button class="am" type="button" data-i="'+i+'" aria-pressed="'+(i===S.pk)+'"><span class="ci">'+curIcon(g)+'</span><span class="q">'+f(p[0])+'</span><span class="cu">'+g.cur+'</span><span class="p">'+F(p[2])+'</span></button>').join('')+'</div></div>'
