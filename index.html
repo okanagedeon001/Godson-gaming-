@@ -4,6 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>GODSON SHOP</title>
+<link rel="icon" href="img/favicon.png">
 <meta name="claude:search" content="Centre de recharge de jeux mobiles au style gaming sombre et doré : accueil avec bannières, une page par jeu avec ID joueur, montant et paiement Airtel Money ou Moov Money simulé, comptes par nom d'utilisateur et mot de passe, suivi des commandes et espace administrateur avec ventes, prix et comptes. Free Fire, PUBG Mobile, Call of Duty Mobile, Blood Strike, eFootball et Roblox.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -73,7 +74,7 @@ button,input{font:inherit;color:inherit}
 
 <header class="hd">
   <div class="wrap">
-    <a class="logo" href="#accueil" aria-label="GODSON SHOP, accueil"><span class="wm">GODSON<span>SHOP</span></span><i class="flag" aria-hidden="true"></i></a>
+    <a class="logo" href="#accueil" aria-label="GODSON SHOP, accueil"><img src="img/logo.svg" alt="GODSON SHOP" width="248" height="38"></a>
     <nav class="mn" aria-label="Navigation principale">
       <a href="#accueil" data-r="accueil">Accueil</a>
       <a href="#jeux" data-r="jeux">Jeux</a>
@@ -373,7 +374,7 @@ h2{font-size:clamp(20px,2.2vw,24px)}
 /* header */
 .hd{background:#fff!important;backdrop-filter:none;border-bottom:1px solid var(--line)}
 .hd .wrap{min-height:58px;gap:10px}
-.logo{flex-direction:column;align-items:flex-start;gap:3px}
+.logo{display:flex;align-items:center}.logo img{height:38px;width:auto;display:block}@media(max-width:560px){.logo img{height:26px}}
 .wm{font-family:var(--h);font-weight:800;font-size:19px;letter-spacing:.02em;font-stretch:112%;color:var(--ink);line-height:1}
 .wm span{font-weight:500;margin-left:6px;color:var(--mut)}
 .flag{display:block;width:100%;height:3px;background:linear-gradient(90deg,var(--gab1) 0 33.3%,var(--gab2) 33.3% 66.6%,var(--gab3) 66.6%)}
@@ -448,7 +449,7 @@ h2{font-size:clamp(20px,2.2vw,24px)}
 .inp .btn{min-height:38px!important;padding:0 14px}
 .amt{gap:8px!important}
 .am{border-radius:8px!important;background:#fff!important;border:1.5px solid var(--line)!important;padding:12px 8px!important;transform:none!important}
-.am .ci{display:none}
+.am .ci{display:none}.am .ci:has(img){display:block;width:30px;height:30px;margin:0 auto 6px}.am .ci img{width:100%;height:100%;object-fit:cover;border-radius:7px;mix-blend-mode:normal}.gb img{display:block;width:100%;aspect-ratio:3.2;object-fit:cover;border-radius:10px;margin-bottom:14px}@media(max-width:560px){.gb img{aspect-ratio:2.2}}
 .am .q{font-size:18px;font-weight:800;color:var(--ink)}
 .am .cu{color:var(--mut);font-size:12.5px}
 .am .p{font-weight:700;color:var(--ink);margin-top:4px;font-variant-numeric:tabular-nums}
@@ -507,15 +508,15 @@ h2{font-size:clamp(20px,2.2vw,24px)}
 <script>
 {
 const G=[
- {id:'free-fire',n:'Free Fire',ed:'Garena',cat:'br',cur:'Diamants',c:'#FF8A00',tile:'img/ff-tile.jpg',art:'img/ff-art.jpg',cut:'img/c-ff.webp',logo:'img/ff-logo.jpg',ci:'img/diamant.jpg',idl:'ID joueur Free Fire',how:'Dans le jeu, touche ton avatar en haut à gauche : l\'ID est écrit sous ton pseudo.',p:[[100,612,800],[210,1218,1550],[530,3047,3800],[1080,6083,7550],[2200,12159,15050]]},
+ {id:'free-fire',ban:'img/ff-ban.jpg',n:'Free Fire',ed:'Garena',cat:'br',cur:'Diamants',c:'#FF8A00',tile:'img/ff-tile.jpg',art:'img/ff-art.jpg',cut:'img/c-ff.webp',logo:'img/ff-logo.jpg',ci:'img/diamant.jpg',idl:'ID joueur Free Fire',how:'Dans le jeu, touche ton avatar en haut à gauche : l\'ID est écrit sous ton pseudo.',p:[[100,612,800],[210,1218,1550],[530,3047,3800],[1080,6083,7550],[2200,12159,15050]]},
  {id:'pubg-mobile',n:'PUBG Mobile',ed:'Level Infinite',cat:'br',cur:'UC',c:'#E6B34A',tile:'img/pubg-tile.jpg',art:'img/pubg-art.jpg',cut:'img/c-pubg.webp',logo:'img/pubg-logo.jpg',ic:'uc',idl:'ID joueur PUBG Mobile',how:'Dans le jeu, touche ton avatar en haut à gauche : ton ID est affiché sur ton profil.',p:[[60,600,750],[325,3000,3750],[660,6050,7500],[1800,15150,18750],[3850,30300,37500],[8100,60600,75000]]},
  {id:'call-of-duty-mobile',n:'Call of Duty Mobile',ed:'Activision',cat:'br',cur:'CP',c:'#4A9BE8',tile:'img/codm-tile.jpg',art:'img/codm-logo.jpg',logo:'img/codm-logo.jpg',ic:'cp',fit:'contain',idl:'UID Call of Duty Mobile',how:'Ouvre ton profil dans le jeu : ton UID est affiché sous ton nom.',p:[[80,600,750],[420,3000,3750],[880,6050,7500],[2400,15150,18750],[5000,30300,37500],[10800,60600,75000]]},
  {id:'blood-strike',n:'Blood Strike',ed:'NetEase',cat:'br',cur:'Gold',c:'#7B6CFF',tile:'img/bs-tile.jpg',art:'img/bs-art.jpg',cut:'img/c-bs2.webp',ic:'gold',idl:'UID Blood Strike',how:'Touche ton profil en haut à gauche de l\'écran : ton UID s\'affiche.',p:[[105,600,750],[320,1800,2250],[540,3000,3750],[1100,6050,7500],[2260,12100,15000],[5800,30300,37500]]},
  {id:'efootball',n:'eFootball',ed:'Konami',cat:'foot',cur:'Coins',c:'#2E5BFF',tile:'img/ef-tile.jpg',art:'img/ef-tile.jpg',ic:'coin',idl:'ID utilisateur eFootball',how:'Ton ID utilisateur est indiqué dans ton profil de jeu.',p:[[130,700,900],[300,1650,2050],[550,2900,3600],[1040,5350,6650],[2130,10900,13500],[3250,16350,20250],[5700,26650,33000],[12800,56950,70500]]},
- {id:'mobile-legends',n:'Mobile Legends',ed:'Moonton',cat:'moba',cur:'Diamants',c:'#7B5CFF',tile:'img/ml-tile.jpg',art:'img/ml-art.jpg',ic:'mld',re:'^\\d{6,12}\\s*\\(?\\d{3,5}\\)?$',idph:'Ex. 123456789 (2345)',idl:'ID et Zone ID Mobile Legends',how:'Dans le jeu, touche ton avatar : ton ID et ton Zone ID (entre parenthèses) s\'affichent. Colle les deux, par exemple 123456789 (2345).',p:[[86,800,1000],[172,1550,1950],[257,2300,2850],[706,6200,7700],[2195,18850,23350]]},
-{id:'genshin-impact',n:'Genshin Impact',ed:'HoYoverse',cat:'rpg',cur:'Cristaux',c:'#4FC3F7',tile:'img/gi-tile.jpg',art:'img/gi-art.jpg',ic:'gic',re:'^[6-9]\\d{8}$',idph:'Ex. 712345678',idl:'UID Genshin Impact',how:'Ton UID (9 chiffres) est affiché en bas à droite de l\'écran de jeu. Le premier chiffre indique ton serveur : 6 Amérique, 7 Europe, 8 Asie, 9 TW/HK/MO.',p:[[60,600,750],[330,3000,3750],[1090,9100,11300],[2240,18150,22500],[3880,30300,37500],[8080,60600,75000]]},
-{id:'honor-of-kings',n:'Honor of Kings',ed:'Level Infinite',cat:'moba',cur:'Tokens',c:'#FFB020',tile:'img/hok-tile.jpg',art:'img/hok-art.jpg',ic:'hok',idl:'ID joueur Honor of Kings',how:'Touche ton avatar en haut à gauche : ton ID joueur s\'affiche sur ta fiche de profil.',p:[[80,600,750],[240,1800,2250],[400,3000,3750],[830,6050,7500],[1245,9100,11300]]},
-{id:'roblox',n:'Roblox',ed:'Roblox',cat:'other',cur:'Robux',c:'#3A6BFF',tile:'img/rbx-tile.jpg',art:'img/rbx-art.jpg',ic:'rbx',code:1,idl:'Nom d\'utilisateur Roblox',how:'Pour Roblox, tu reçois un code à saisir sur roblox.com : ton nom d\'utilisateur sert à retrouver ta commande.',p:[[400,3000,3750],[800,6050,7500],[1700,12100,15000],[4500,30300,37500],[10000,60600,75000]]}
+ {id:'mobile-legends',ban:'img/ml-ban.jpg',n:'Mobile Legends',ed:'Moonton',cat:'moba',cur:'Diamants',c:'#7B5CFF',tile:'img/ml-tile.jpg',art:'img/ml-art.jpg',ic:'mld',re:'^\\d{6,12}\\s*\\(?\\d{3,5}\\)?$',idph:'Ex. 123456789 (2345)',idl:'ID et Zone ID Mobile Legends',how:'Dans le jeu, touche ton avatar : ton ID et ton Zone ID (entre parenthèses) s\'affichent. Colle les deux, par exemple 123456789 (2345).',p:[[86,800,1000],[172,1550,1950],[257,2300,2850],[706,6200,7700],[2195,18850,23350]]},
+{id:'genshin-impact',ban:'img/gi-ban.jpg',n:'Genshin Impact',ed:'HoYoverse',cat:'rpg',cur:'Cristaux',c:'#4FC3F7',tile:'img/gi-tile.jpg',art:'img/gi-art.jpg',ic:'gic',re:'^[6-9]\\d{8}$',idph:'Ex. 712345678',idl:'UID Genshin Impact',how:'Ton UID (9 chiffres) est affiché en bas à droite de l\'écran de jeu. Le premier chiffre indique ton serveur : 6 Amérique, 7 Europe, 8 Asie, 9 TW/HK/MO.',p:[[60,600,750],[330,3000,3750],[1090,9100,11300],[2240,18150,22500],[3880,30300,37500],[8080,60600,75000]]},
+{id:'honor-of-kings',ban:'img/hok-ban.jpg',n:'Honor of Kings',ed:'Level Infinite',cat:'moba',cur:'Tokens',c:'#FFB020',tile:'img/hok-tile.jpg',art:'img/hok-art.jpg',ic:'hok',idl:'ID joueur Honor of Kings',how:'Touche ton avatar en haut à gauche : ton ID joueur s\'affiche sur ta fiche de profil.',p:[[80,600,750],[240,1800,2250],[400,3000,3750],[830,6050,7500],[1245,9100,11300]]},
+{id:'roblox',ban:'img/rbx-ban.jpg',ci:'img/robux.jpg',n:'Roblox',ed:'Roblox',cat:'other',cur:'Robux',c:'#3A6BFF',tile:'img/rbx-tile.jpg',art:'img/rbx-art.jpg',ic:'rbx',code:1,idl:'Nom d\'utilisateur Roblox',how:'Pour Roblox, tu reçois un code à saisir sur roblox.com : ton nom d\'utilisateur sert à retrouver ta commande.',p:[[400,3000,3750],[800,6050,7500],[1700,12100,15000],[4500,30300,37500],[10000,60600,75000]]}
 ];
 const IC={
  uc:'<circle cx="32" cy="34" r="26" fill="#FFB020"/><circle cx="32" cy="34" r="19" fill="none" stroke="#FFF1CC" stroke-width="3"/><text x="32" y="41" text-anchor="middle" font-family="Chakra Petch,sans-serif" font-weight="700" font-size="18" fill="#4A2A00">UC</text>',
@@ -566,7 +567,7 @@ function home(scrollGames){
 
 function game(g){
   const S={id:'',nick:'',pk:Math.min(2,g.p.length-1),op:'airtel',tel:''};
-  app.innerHTML='<div class="page"><section class="gh"><div class="wrap"><div class="bc"><a href="#accueil">Accueil</a> / <a href="#jeux">Jeux</a> / '+g.n+'</div><div class="ghr"><img src="'+g.tile+'" alt=""><div><h1>'+g.n+'</h1><p>Édité par '+g.ed+'. '+(g.code?'Code envoyé après paiement.':'Livraison sur ton ID joueur.')+'</p></div></div></div></section>'
+  app.innerHTML='<div class="page"><section class="gh"><div class="wrap">'+(g.ban?'<div class="gb"><img src="'+g.ban+'" alt=""></div>':'')+'<div class="bc"><a href="#accueil">Accueil</a> / <a href="#jeux">Jeux</a> / '+g.n+'</div><div class="ghr"><img src="'+g.tile+'" alt=""><div><h1>'+g.n+'</h1><p>Édité par '+g.ed+'. '+(g.code?'Code envoyé après paiement.':'Livraison sur ton ID joueur.')+'</p></div></div></div></section>'
   +'<div class="wrap"><div class="buy"><div>'
   +'<div class="box"><h2><i>1</i>'+(g.code?'Ton compte Roblox':'Connecte ton compte joueur')+'</h2><p class="sub">'+(g.code?'Indique ton nom d\'utilisateur pour retrouver ta commande.':'Entre ton ID : on affiche ton pseudo pour vérifier que c\'est bien toi.')+'</p><div id="who"></div><details class="how"><summary>Où trouver mon '+(g.code?'nom d\'utilisateur':'ID')+' ?</summary><p>'+g.how+'</p></details></div>'
   +'<div class="box"><h2><i>2</i>Choisis le montant</h2><p class="sub">Prix en FCFA, frais Mobile Money compris.</p><div class="amt">'+g.p.map((p,i)=>'<button class="am" type="button" data-i="'+i+'" aria-pressed="'+(i===S.pk)+'"><span class="ci">'+curIcon(g)+'</span><span class="q">'+f(p[0])+'</span><span class="cu">'+g.cur+'</span><span class="p">'+F(p[2])+'</span></button>').join('')+'</div></div>'
